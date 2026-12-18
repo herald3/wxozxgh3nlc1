@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Panel</title>
+<style>
+:root{--bg:#05060f;--sf:#0b1030;--ink:#e9f6ff;--mute:#8fa3c9;--n1:#00f0ff;--n2:#ff2bd6;--n3:#b6ff3b;--line:#1b2a5c}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);font:14px system-ui,Tahoma,sans-serif;padding:14px;max-width:980px;margin-inline:auto;
+background:radial-gradient(circle at 1px 1px,#00f0ff55 1.4px,transparent 2px) 0 0/44px 44px,linear-gradient(#00f0ff10 1px,transparent 1px) 0 0/44px 44px,linear-gradient(90deg,#00f0ff10 1px,transparent 1px) 0 0/44px 44px,radial-gradient(600px 400px at 100% 0,#ff2bd633,transparent),var(--bg);background-attachment:fixed}
+h1{color:var(--n1);text-shadow:0 0 14px #00f0ff88;font-size:22px}h2{color:var(--n1);font-size:16px;margin:0 0 8px}
+.c{background:#0b1030e6;border:1px solid #00f0ff55;border-radius:18px;padding:14px;margin:10px 0;box-shadow:0 0 22px #00f0ff22}
+input,select,button{font:inherit;border-radius:10px;border:1px solid #00f0ff44;background:#0a1030;color:var(--ink);padding:9px 11px;min-height:38px}
+input{width:100%}button{cursor:pointer}button:hover{border-color:var(--n1);box-shadow:0 0 12px #00f0ff66}button:disabled{opacity:.5}
+button.p{background:linear-gradient(120deg,#00f0ff,#ff2bd6);color:#03030c;font-weight:700;border:0}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}.r{display:flex;gap:6px;flex-wrap:wrap}
+#msg{min-height:22px;color:var(--n3)}#msg.e{color:#ff6b81}.m{color:var(--mute);font-size:12px}
+.u{border-top:1px solid var(--line);padding:10px 0}.u b{font-size:15px}.on{color:var(--n3)}.off{color:#ff6b81}
+.bar{height:6px;border-radius:4px;background:#ffffff1c;margin:6px 0;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--n1),var(--n2))}
+</style></head><body>
+<h1>پنل (از طریق گیت‌هاب)</h1>
+<div class="c" id="cfg"><h2>اتصال</h2>
+<p class="m">توکن فقط در همین مرورگر ذخیره می‌شود. بهتر است یک توکن Fine-grained فقط برای مخزن کنترل بسازی (Actions: Read and write، Contents: Read-only).
+<a style="color:var(--n1)" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">ساخت توکن</a></p>
+<div class="r"><input id="tok" type="password" placeholder="توکن گیت‌هاب" style="flex:1"><button class="p" id="save">ذخیره و دریافت</button></div></div>
+<div id="msg"></div>
+<div class="c"><h2>کاربر جدید</h2><div class="g"><input id="an" placeholder="اسم"><input id="ad" placeholder="روز (۰ = نامحدود)" value="30"><input id="ag" placeholder="حجم GB (۰ = نامحدود)" value="0"><button class="p" id="add">افزودن</button></div>
+<div class="g" style="margin-top:8px"><input id="bp" placeholder="پیشوند گروهی"><input id="bc" placeholder="تعداد" value="5"><button id="bulk">ساخت گروهی</button><button id="ref">به‌روزرسانی</button></div></div>
+<div class="c"><h2>کاربران <span class="m" id="cnt"></span></h2><div id="list"><p class="m">هنوز چیزی دریافت نشده.</p></div></div>
+<p class="m">هر کار حدود نیم تا یک دقیقه طول می‌کشد، چون روی سرورهای گیت‌هاب اجرا می‌شود.</p>
+<script>
+var CFG={owner:"herald3",repo:"rwr1xjxospi5",branch:"main"},$=function(i){return document.getElementById(i)},tok=localStorage.getItem("gt")||"",busy=false;
+$("tok").value=tok;
+function msg(t,e){$("msg").textContent=t;$("msg").className=e?"e":""}
+function sleep(ms){return new Promise(function(r){setTimeout(r,ms)})}
+function gh(p,o){o=o||{};o.headers=Object.assign({Authorization:"Bearer "+tok,Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"},o.headers||{});return fetch("https://api.github.com"+p,o)}
+var base="/repos/"+CFG.owner+"/"+CFG.repo;
+function readResult(){return gh(base+"/contents/result.json?t="+Date.now(),{headers:{Accept:"application/vnd.github.raw+json"},cache:"no-store"}).then(function(r){if(r.status===404)return null;if(!r.ok)throw new Error("خواندن نتیجه: "+r.status);return r.json()})}
+function gbs(n){return (n/1073741824).toFixed(2)}
+function render(us){var box=$("list");box.textContent="";$("cnt").textContent="("+us.length+")";
+ us.forEach(function(u){var used=u.up+u.down,left=u.expire?Math.max(0,Math.floor((u.expire-Date.now())/864e5))+" روز":"نامحدود",pct=u.limit?Math.min(100,used/u.limit*100):0,d=document.createElement("div");d.className="u";
+  d.innerHTML='<b></b> <span class="'+(u.enabled?"on":"off")+'">'+(u.enabled?"فعال":"غیرفعال")+'</span><div class="m">مانده: '+left+" | مصرف: "+gbs(used)+" از "+(u.limit?gbs(u.limit)+"GB":"نامحدود")+'</div><div class="bar"><i style="width:'+pct+'%"></i></div><div class="r"></div>';
+  d.querySelector("b").textContent=u.name;var r=d.querySelector(".r");
+  function b(t,f){var x=document.createElement("button");x.textContent=t;x.onclick=f;r.appendChild(x)}
+  b("کپی لینک",function(){navigator.clipboard.writeText(u.link).then(function(){msg("لینک کپی شد")},function(){prompt("کپی کن:",u.link)})});
+  b("+ تمدید",function(){var n=prompt("چند روز از امروز؟","30");if(n)run({action:"renew",name:u.name,days:n})});
+  b(u.enabled?"غیرفعال":"فعال",function(){run({action:u.enabled?"disable":"enable",name:u.name})});
+  b("ریست مصرف",function(){run({action:"reset-usage",name:u.name})});
+  b("لینک جدید",function(){if(confirm("لینک قبلی از کار می‌افتد. ادامه؟"))run({action:"new-link",name:u.name})});
+  b("حذف",function(){if(confirm("حذف "+u.name+"؟"))run({action:"delete",name:u.name})});
+  box.appendChild(d)})}
+async function run(inp){if(busy)return;if(!tok)return msg("اول توکن را ذخیره کن",1);busy=true;document.querySelectorAll("button").forEach(function(b){b.disabled=true});
+ var nonce=Math.random().toString(36).slice(2,12);msg("در حال اجرا روی گیت‌هاب…");
+ try{var body={ref:CFG.branch,inputs:Object.assign({action:"list",name:"",days:"0",gb:"0",count:"1",nonce:nonce},inp)};
+  var r=await gh(base+"/actions/workflows/panel.yml/dispatches",{method:"POST",body:JSON.stringify(body)});
+  if(r.status!==204)throw new Error("ارسال دستور: "+r.status+(r.status===401?" (توکن نامعتبر)":r.status===403||r.status===404?" (دسترسی توکن یا آدرس مخزن را بررسی کن)":""));
+  for(var i=0;i<45;i++){await sleep(4000);var res=await readResult().catch(function(){return null});
+   if(res&&res.nonce===nonce){if(res.error)throw new Error(res.error);render(res.users);msg("✓ "+(res.lines[0]||"انجام شد"));return}}
+  throw new Error("طول کشید؛ بعداً «به‌روزرسانی» بزن.")}
+ catch(e){msg("✗ "+e.message,1)}finally{busy=false;document.querySelectorAll("button").forEach(function(b){b.disabled=false})}}
+function show(){readResult().then(function(r){if(r&&r.users){render(r.users);msg("آخرین وضعیت ذخیره‌شده نمایش داده شد.")}}).catch(function(e){msg(e.message,1)})}
+$("save").onclick=function(){tok=$("tok").value.trim();localStorage.setItem("gt",tok);show()};
+$("ref").onclick=function(){run({action:"list"})};
+$("add").onclick=function(){if(!$("an").value.trim())return msg("اسم را بنویس",1);run({action:"add",name:$("an").value.trim(),days:$("ad").value||"0",gb:$("ag").value||"0"})};
+$("bulk").onclick=function(){if(!$("bp").value.trim())return msg("پیشوند را بنویس",1);run({action:"bulk",name:$("bp").value.trim(),days:$("ad").value||"0",gb:$("ag").value||"0",count:$("bc").value||"1"})};
+if(tok)show();
+</script></body></html>
